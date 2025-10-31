@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Elimuhub - Global Education Access</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- CULTURAL & VIBRANT COLOR PALETTE (Inspired by African Aesthetics: Green, Gold, Earth Tones) --- */
+        :root {
+            --primary: #004d40; /* Deep Scholarly Green/Teal (Majestic and Wise) */
+            --secondary: #ffc107; /* Vibrant African Gold/Amber (Bright and Energetic) */
+            --accent: #d32f2f; /* Strong Red for contrast and alerts */
+            --bg: #f5f5f5; /* Light Gray/Off-White background */
+            --text: #1f2937; /* Gray 800 */
+            --muted: #6b7280; /* Gray 500 */
+            --card: #fff;
+            --radius: 12px;
+            --gradient: linear-gradient(145deg, var(--primary) 0%, #00897b 100%); /* Deep Green to Bright Teal */
+            --shadow-vibrant: 0 10px 30px rgba(0, 77, 64, 0.3); 
+        }
+
+        /* --- Global Styles --- */
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* --- Sidebar & Navigation --- */
+        .sidebar {
+            background: var(--primary); 
+            box-shadow: 6px 0 20px rgba(0, 0, 0, 0.3); 
+            min-width: 280px; /* Slightly wider for impact */
+            max-width: 280px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+        .sidebar-btn {
+            background: transparent;
+            padding: 16px 20px;
+            border-radius: var(--radius);
+            color: #e0f2f1; /* Very light green/teal for contrast */
+            text-align: left;
+            width: 100%;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            border-left: 5px solid transparent; /* Thicker border for prominence */
+        }
+        .sidebar-btn:hover {
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+        }
+        .sidebar-btn.active {
+            background: rgba(255,255,255,0.25); /* More prominent active state */
+            color: var(--secondary); /* Gold text for active item */
+            border-left: 5px solid var(--secondary);
+            font-weight: 800;
+        }
+
+        /* --- Main Content Area --- */
+        .main {
+            flex: 1;
+            padding: 32px 40px; /* More padding for spacious feel */
+            overflow-y: auto;
+        }
+
+        /* --- Component Styles --- */
+        .btn-primary {
+            background: var(--gradient);
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px rgba(0, 77, 64, 0.4); /* Stronger shadow */
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+            transform: translateY(-3px); /* More pronounced hover effect */
+            box-shadow: 0 15px 25px rgba(0, 77, 64, 0.6);
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 16px 35px rgba(0, 0, 0, 0.1); /* Deeper, "brilliant" shadow */
+            padding: 36px;
+            margin-bottom: 24px;
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            border: 2px solid #eceff1; /* Subtle, clean border */
+        }
+        .card:hover {
+            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.15);
+            transform: translateY(-4px);
+        }
+        
+        /* --- Animations --- */
+        @keyframes fadeIn { from { opacity:0; transform:translateY(15px);} to { opacity:1; transform:translateY(0);} }
+        .animate-fadeIn { animation: fadeIn 0.6s cubic-bezier(0.17, 0.84, 0.44, 1) forwards; }
+
+        /* --- Responsiveness --- */
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            body {
+                display: block;
+            }
+            .main {
+                padding: 20px;
+            }
+            .card {
+                padding: 28px;
+            }
+            .sidebar-btn {
+                padding: 14px 16px;
+            }
+        }
+    </style>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, query, getDocs, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Expose Firebase functions globally for the main script
+        window.firebase = {
+            initializeApp,
+            getAuth,
+            signInAnonymously,
+            signInWithCustomToken,
+            onAuthStateChanged,
+            getFirestore,
+            doc,
+            setDoc,
+            onSnapshot,
+            collection,
+            query,
+            getDocs,
+            setLogLevel
+        };
+    </script>
+</head>
+<body>
+
+    <div class="sidebar p-6 text-white">
+        <div>
+            <h2 class="text-5xl font-black mb-16 tracking-wider text-white">Elimu<span class="text-secondary">hub</span></h2>
+            <div class="topic-list space-y-3">
+                <button class="sidebar-btn active" data-topic="home" onclick="showTopic('home')">
+                    <svg class="w-6 h-6 text-secondary" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"></path></svg>
+                    Dashboard
+                </button>
+                <button class="sidebar-btn" data-topic="topics" onclick="showTopic('topics')">
+                    <svg class="w-6 h-6 text-secondary" fill="currentColor" viewBox="0 0 24 24"><path d="M4 10h4V6H4v4zm0 6h4v-4H4v4zM16 6v4h-4V6h4zm0 4h-4v4h4v-4zm-4 6h4v-4h-4v4zm8-10v4h-4V6h4zM4 22h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2z"></path></svg>
+                    Core Studies
+                </button>
+                <button class="sidebar-btn" data-topic="languages" onclick="showTopic('languages')">
+                    <svg class="w-6 h-6 text-secondary" fill="currentColor" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.3 14.5c-1.52-1.52-3.23-2.73-5.23-3.49l-.75-.25-.33.66c-.32.66-.45 1.34-.45 2.08v.5c0 .28-.22.5-.5.5s-.5-.22-.5-.5v-.5c0-.98.17-1.9.49-2.76l.58-1.56c-.84-.18-1.63-.5-2.38-.93l-1.07 1.07c-2.34 2.34-4.82 4.09-7.23 4.93C4.83 17.65 4.5 17.1 4.5 16.5V16c0-1.03.85-1.92 1.88-2.09.28-.05.5-.28.5-.56s-.22-.5-.5-.56C5.46 12.06 4 13.9 4 16v.5c0 .55.45 1 1 1h14c.55 0 1-.45 1-1V16c0-.55-.45-1-1-1h-2.18c-1.39-1.29-2.91-2.42-4.5-3.35-.49-.28-.88-.73-1.11-1.28l-.3-1.17c.28-.15.54-.33.78-.54l.73-.62c.57-.49 1.25-.85 2.01-1.03l-.44-.44c-.67-.67-1.3-.92-1.95-.92-.81 0-1.55.51-2.28 1.48l-.48.64c-.31.42-.71.74-1.16.92-.12.05-.24.08-.37.08s-.25-.03-.37-.08c-.45-.18-.85-.5-1.16-.92l-.48-.64c-.73-.97-1.47-1.48-2.28-1.48-.65 0-1.28.25-1.95.92l-.44.44c.76.18 1.44.54 2.01 1.03l.73.62c.24.21.5.39.78.54l-.3 1.17c-.23.55-.62 1-1.11 1.28-1.59.93-3.11 2.06-4.5 3.35H5c-.55 0-1 .45-1 1s.45 1 1 1h14c.55 0 1-.45 1-1V7.5c0-.28-.22-.5-.5-.5s-.5.22-.5.5V9.41c-.49-.18-1-.28-1.5-.28-.88 0-1.7.35-2.33 1.07l-1.41 1.41-1.41-1.41c-1.16-1.16-2.61-1.87-4.14-1.87-1.53 0-2.98.71-4.14 1.87L6 11.41V7.5c0-.28-.22-.5-.5-.5s-.5.22-.5.5V11h-1V7.5c0-1.38 1.12-2.5 2.5-2.5h3.09c.47 0 .93.18 1.27.51l2.45 2.37c.73.73 1.22 1.63 1.41 2.65-.21.28-.46.54-.74.77l-1.46 1.15c-.47.37-.8.88-1.04 1.44-.09.22-.16.45-.19.68-.21 1.76.08 3.51.87 5.09.28.56.59 1.12.92 1.67h-2.52c-.55 0-1-.45-1-1s.45-1 1-1h1.59c.28 0 .5-.22.5-.5s-.22-.5-.5-.5H8c-.55 0-1 .45-1 1s.45 1 1 1h2.52c.33-.55.64-1.11.92-1.67.79-1.58 1.08-3.33.87-5.09-.03-.23-.1-.46-.19-.68-.24-.56-.57-1.07-1.04-1.44l-1.46-1.15c-.28-.23-.53-.49-.74-.77.19-1.02.68-1.92 1.41-2.65l2.45-2.37c.34-.33.79-.51 1.27-.51H17.5c.28 0 .5.22.5.5V16c0 .55.45 1 1 1h.83c.28 0 .5.22.5.5s-.22.5-.5.5h-.83c-1.52 0-2.88-.63-3.87-1.63z"></path></svg>
+                    Language Studies
+                </button>
+                <button class="sidebar-btn" data-topic="tutor" onclick="openAITutor()">
+                    <svg class="w-6 h-6 text-secondary" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm4 12h-3v3h-2v-3H8v-2h3V9h2v3h3v2z"></path></svg>
+                    The Global Tutor
+                </button>
+                <button class="sidebar-btn" data-topic="videos" onclick="showTopic('videos')">
+                    <svg class="w-6 h-6 text-secondary" fill="currentColor" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"></path></svg>
+                    Media Center
+                </button>
+                <button class="sidebar-btn" data-topic="about" onclick="showTopic('about')">
+                    <svg class="w-6 h-6 text-secondary" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"></path></svg>
+                    About Elimuhub
+                </button>
+            </div>
+        </div>
+        <footer class="text-xs text-white opacity-75 mt-8 px-2">
+            <p class="mb-1">© 2025 Elimuhub: Education for All</p>
+            <p>User ID: <span id="user-id" class="font-mono text-xs opacity-80">Loading...</span></p>
+        </footer>
+    </div>
+
+    <div class="main" id="main">
+        <header class="flex justify-between items-center mb-10 sticky top-0 bg-white/95 backdrop-blur-sm z-10 p-4 -mx-10 rounded-b-3xl shadow-2xl border-b-8 border-secondary">
+            <div class="text-3xl font-extrabold text-gray-900 flex items-center">
+                <span class="text-3xl font-bold text-gray-700 mr-3 hidden sm:inline">🌟🎓</span>
+                <span class="text-xl sm:text-3xl font-extrabold" id="header-title">Welcome to Elimuhub</span>
+            </div>
+            <button class="btn-primary rounded-full px-6 py-3 text-white shadow-2xl hover:shadow-3xl transition-all text-sm sm:text-base tracking-wide" onclick="alertCustom('Pro Feature', 'The user customization feature is coming soon to our premium scholar package!')">
+                Scholar ⚙️
+            </button>
+        </header>
+
+        <div id="content" class="min-h-full">
+            <!-- Content will be injected here by showTopic() -->
+        </div>
+
+        <!-- AI Tutor Modal (Hidden by default) -->
+        <div id="ai-tutor-panel" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-50 p-4 animate-fadeIn">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-auto p-6 flex flex-col max-h-[90vh] transition-all duration-300 transform scale-95 opacity-0">
+                <div class="flex justify-between items-center mb-4 border-b pb-3">
+                    <h4 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                        <span class="text-secondary text-3xl">💡</span> The Global Tutor
+                    </h4>
+                    <button class="text-gray-500 hover:text-accent transition-colors" onclick="closeAITutor()">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <div id="ai-chat-history" class="space-y-4 flex-grow overflow-y-auto p-3 mb-4 border border-gray-300 rounded-xl bg-gray-50 text-base">
+                    <div class="text-gray-700 p-4 bg-white rounded-xl shadow-md border-l-4 border-primary font-medium">
+                        Welcome! Ask any question—from history to complex science. I use up-to-date research to help you learn and understand.
+                    </div>
+                </div>
+
+                <div class="flex gap-3">
+                    <input type="text" id="ai-input" class="flex-grow p-3 border-2 border-gray-300 rounded-xl focus:ring-4 focus:ring-primary/50 focus:border-primary text-base" placeholder="e.g., 'What are the main moons of Jupiter?'">
+                    <button id="ai-send-btn" class="btn-primary rounded-xl px-4 py-3 text-white font-semibold flex items-center justify-center" onclick="sendToAITutor()">
+                        <span id="ai-loading" class="hidden animate-spin h-6 w-6 border-4 border-white border-t-transparent rounded-full"></span>
+                        <span id="ai-send-text">Ask Now</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Global Firebase and Application State ---
+        const apiKey = ""; // API key is provided by the canvas environment
+        const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        
+        let db;
+        let auth;
+        let userId = 'loading';
+        let modulesData = {}; // Stores fetched lessons categorized by Topic -> Module[]
+        let videosData = []; 
+        let currentLesson = null; // Currently selected lesson object
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // --- Initial Data: Structured by Topic and Module ---
+        const INITIAL_MODULES = [
+            { topic: 'Science', module: 'Planetary Systems', title: 'The Solar System', story: 'The Solar System is composed of the Sun and eight major planets, along with numerous minor bodies. The inner planets are rocky, while the outer giants are primarily gaseous. Understanding the solar system is key to grasping our place in the galaxy.' },
+            { topic: 'Science', module: 'Biological Processes', title: 'Photosynthesis Explained', story: 'Photosynthesis is the process used by plants, algae, and certain bacteria to convert light energy into chemical energy, primarily glucose. This process is essential for life on Earth as it produces the oxygen we breathe.' },
+            
+            { topic: 'History', module: 'Ancient Civilizations', title: 'The Nile Valley', story: 'The civilization of Ancient Egypt emerged in the fertile floodplains of the Nile River, relying on predictable annual floods for agriculture. Its history is divided into kingdoms marked by pyramids and pharaohs.' },
+            { topic: 'History', module: 'Modern Era', title: 'The Digital Revolution', story: 'Beginning in the mid-20th century, the Digital Revolution marked the shift from mechanical and analog technology to digital electronics. Key inventions include the computer, the internet, and mobile devices, reshaping global communication.' },
+            
+            { topic: 'Core Math', module: 'Algebra Fundamentals', title: 'Introduction to Linear Equations', story: 'Linear equations are algebraic equations where each term has an exponent of one and when plotted, form a straight line. They are essential for modeling relationships in the real world.' },
+            { topic: 'Core Math', module: 'Geometry Basics', title: 'Understanding the Pythagorean Theorem', story: 'The Pythagorean Theorem states that in a right-angled triangle, the square of the length of the hypotenuse (c) is equal to the sum of the squares of the lengths of the other two sides (a and b): a² + b² = c².' }
+        ];
+
+        const INITIAL_VIDEOS = [
+            { title: 'Global Climate Patterns', url: 'https://www.w3schools.com/html/mov_bbb.mp4', description: 'A detailed look at atmospheric and ocean currents that govern global weather and climate.' },
+            { title: 'Introduction to Coding', url: 'https://www.w3schools.com/html/movie.mp4', description: 'A beginner-friendly guide to the basics of programming and logical thinking.' },
+            { title: 'The History of the Wheel', url: 'https://www.learningcontainer.com/wp-content/uploads/2020/05/sample-mp4-file.mp4', description: 'Tracing the development of one of humanity\'s most important inventions across different cultures.' }
+        ];
+
+        const INITIAL_LANGUAGES = [
+            { name: 'English', motto: 'The global language of science and commerce.', description: 'Mastering English opens doors to world trade, media, and advanced education.' },
+            { name: 'Kiswahili', motto: 'Lugha ya Afrika Mashariki (The language of East Africa).', description: 'Learn this vital lingua franca, spoken by over 100 million people across the continent.' },
+            { name: 'Kikuyu', motto: 'A heritage language of Central Kenya.', description: 'Connect with the rich culture and history of the Agikuyu people.' },
+            { name: 'French', motto: 'The language of diplomacy and culture.', description: 'Explore Francophone countries and enhance your communication skills.' }
+        ];
+
+
+        // --- Utility Functions ---
+
+        /**
+         * Generic fetch wrapper with exponential backoff for API calls.
+         */
+        async function fetchWithBackoff(url, options, retries = 5, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) {
+                        return response;
+                    } else if (response.status === 429 && i < retries - 1) { // Too Many Requests
+                        await new Promise(resolve => setTimeout(resolve, delay * (2 ** i) + Math.random() * 1000));
+                        continue;
+                    } else {
+                        throw new Error(`API returned status ${response.status}: ${response.statusText}`);
+                    }
+                } catch (error) {
+                    if (i === retries - 1) {
+                        throw new Error("Maximum retries reached. API call failed.");
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay * (2 ** i) + Math.random() * 1000));
+                }
+            }
+        }
+        
+        // --- Gemini AI Functions ---
+
+        /**
+         * Calls the Gemini API for tutoring or research.
+         */
+        async function fetchGeminiResponse(userQuery, systemPrompt, useSearch = false) {
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            if (useSearch) {
+                payload.tools = [{ "google_search": {} }];
+            }
+
+            const options = {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            };
+
+            try {
+                const response = await fetchWithBackoff(GEMINI_API_URL, options);
+                const result = await response.json();
+                
+                const candidate = result.candidates?.[0];
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const text = candidate.content.parts[0].text;
+                    let sources = [];
+                    const groundingMetadata = candidate.groundingMetadata;
+
+                    if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                        sources = groundingMetadata.groundingAttributions
+                            .map(attribution => ({
+                                uri: attribution.web?.uri,
+                                title: attribution.web?.title,
+                            }))
+                            .filter(source => source.uri && source.title);
+                    }
+                    return { text, sources };
+                }
+                return { text: "Apologies, I could not generate an accurate response. Please try rephrasing your question.", sources: [] };
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                return { text: "An error occurred while connecting to The Global Tutor. Please check your connection.", sources: [] };
+            }
+        }
+
+        /**
+         * Sends message from the AI tutor panel.
+         */
+        async function sendToAITutor() {
+            const input = document.getElementById('ai-input');
+            const chatHistory = document.getElementById('ai-chat-history');
+            const sendBtn = document.getElementById('ai-send-btn');
+            const loadingSpan = document.getElementById('ai-loading');
+            const sendTextSpan = document.getElementById('ai-send-text');
+
+            const query = input.value.trim();
+            if (!query) return;
+
+            // Display user message
+            appendMessage(chatHistory, query, 'user');
+            input.value = '';
+
+            // Set loading state
+            sendTextSpan.classList.add('hidden');
+            loadingSpan.classList.remove('hidden');
+            sendBtn.disabled = true;
+
+            const lessonContext = currentLesson 
+                ? `The student is currently learning the lesson titled "${currentLesson.title}" in the ${currentLesson.topic}/${currentLesson.module} track. Please tailor your response to build on this context.` 
+                : "The student is asking a general knowledge question. Provide a comprehensive, easy-to-understand explanation.";
+            
+            const systemPrompt = `You are **The Global Tutor**, an encouraging and highly knowledgeable educator. Your goal is to teach the student any subject or fact they ask for. Respond in a friendly, enthusiastic, and direct tone. Use an empowering closing statement, like 'Keep up the great work!' or 'Hongera!' if appropriate. ${lessonContext} For any query, use your Google Search tool to ensure the information is grounded and up-to-date. Structure your answer in easy-to-read paragraphs.`;
+            
+            // Always use search for the Global Tutor
+            const useSearch = true;
+
+            try {
+                const { text, sources } = await fetchGeminiResponse(query, systemPrompt, useSearch);
+                appendMessage(chatHistory, text, 'ai', sources);
+            } catch (e) {
+                appendMessage(chatHistory, "Sorry, an unexpected error occurred. Please try again.", 'ai');
+            } finally {
+                // Reset loading state
+                sendTextSpan.classList.remove('hidden');
+                loadingSpan.classList.add('hidden');
+                sendBtn.disabled = false;
+            }
+        }
+
+        /**
+         * Appends a chat message to the history.
+         */
+        function appendMessage(historyEl, text, type, sources = []) {
+            const isUser = type === 'user';
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `p-4 rounded-xl shadow-lg max-w-[85%] transition-all ${isUser ? 'ml-auto bg-green-100 text-primary border-r-4 border-secondary' : 'mr-auto bg-white text-gray-800 border-l-4 border-primary'}`;
+            messageDiv.innerHTML = `<p class="whitespace-pre-wrap">${text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</p>`; 
+
+            if (sources.length > 0) {
+                const sourcesDiv = document.createElement('div');
+                sourcesDiv.className = "mt-3 pt-3 border-t border-gray-200 text-xs text-gray-500 font-normal";
+                sourcesDiv.innerHTML = '<strong>Sources:</strong> ' + sources.map(s => 
+                    `<a href="${s.uri}" target="_blank" class="text-blue-600 hover:text-blue-800 underline block" title="${s.title}">${s.title ? s.title.substring(0, 50) : s.uri.substring(0,50)}...</a>`
+                ).join('');
+                messageDiv.appendChild(sourcesDiv);
+            }
+            
+            historyEl.appendChild(messageDiv);
+            historyEl.scrollTop = historyEl.scrollHeight; // Auto-scroll
+        }
+
+
+        // --- Firestore Functions ---
+
+        /**
+         * Seeds the database with initial modules and videos if the collections are empty.
+         */
+        async function seedData() {
+            try {
+                const modulesRef = firebase.collection(db, `artifacts/${appId}/public/data/modules`);
+                const modulesSnapshot = await firebase.getDocs(modulesRef);
+                if (modulesSnapshot.empty) {
+                    console.log("Seeding initial modules data...");
+                    for (const module of INITIAL_MODULES) {
+                        await firebase.setDoc(firebase.doc(modulesRef), module);
+                    }
+                }
+
+                const videosRef = firebase.collection(db, `artifacts/${appId}/public/data/videos`);
+                const videosSnapshot = await firebase.getDocs(videosRef);
+                if (videosSnapshot.empty) {
+                    console.log("Seeding initial videos data...");
+                    for (const video of INITIAL_VIDEOS) {
+                        await firebase.setDoc(firebase.doc(videosRef), video);
+                    }
+                }
+                console.log("Data seeding check complete.");
+            } catch (e) {
+                console.error("Error seeding data:", e);
+            }
+        }
+
+        /**
+         * Sets up the real-time listener for public modules data.
+         */
+        function setupModulesListener() {
+            const modulesRef = firebase.collection(db, `artifacts/${appId}/public/data/modules`);
+            firebase.onSnapshot(modulesRef, (snapshot) => {
+                const tempModules = {};
+                snapshot.forEach((doc) => {
+                    const lesson = { id: doc.id, ...doc.data() };
+                    const topic = lesson.topic.toLowerCase();
+                    const module = lesson.module;
+                    
+                    if (!tempModules[topic]) {
+                        tempModules[topic] = {};
+                    }
+                    if (!tempModules[topic][module]) {
+                        tempModules[topic][module] = [];
+                    }
+                    tempModules[topic][module].push(lesson);
+                });
+                modulesData = tempModules;
+                console.log("Modules data updated:", Object.keys(modulesData));
+
+                // Simple refresh if on the main topics screen
+                if (document.getElementById('header-title').textContent.includes('Core Studies')) {
+                    showTopic('topics', false);
+                }
+                
+            }, (error) => {
+                console.error("Firestore modules listen error:", error);
+            });
+        }
+
+        /**
+         * Sets up the real-time listener for public videos data.
+         */
+        function setupVideosListener() {
+            const videosRef = firebase.collection(db, `artifacts/${appId}/public/data/videos`);
+            firebase.onSnapshot(videosRef, (snapshot) => {
+                videosData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                console.log("Videos data updated:", videosData.length);
+
+                // If the user is on the videos screen, refresh it
+                if (document.getElementById('header-title').textContent.includes('Media Center')) {
+                    showTopic('videos', false);
+                }
+            }, (error) => {
+                console.error("Firestore videos listen error:", error);
+            });
+        }
+        
+        // --- Core App Logic & UI Functions ---
+
+        function showTopic(topic, resetTutor = true){
+            const content = document.getElementById('content');
+            
+            // Close AI panel on topic change only if it's currently showing
+            const tutorPanel = document.getElementById('ai-tutor-panel');
+            if (tutorPanel.classList.contains('flex')) {
+                closeAITutor(false); // Close visually without removing the flex class immediately
+            }
+
+            currentLesson = null; // Clear active lesson
+
+            // Reset AI chat history
+            if (resetTutor) {
+                document.getElementById('ai-chat-history').innerHTML = `<div class="text-gray-700 p-4 bg-white rounded-xl shadow-md border-l-4 border-primary font-medium">Welcome! Ask any question—from history to complex science. I use up-to-date research to help you learn and understand.</div>`;
+            }
+
+            // Update active sidebar button
+            document.querySelectorAll('.sidebar-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            // The Tutor button opens a modal, so we don't activate it as a regular page
+            if (topic !== 'tutor') {
+                const activeBtn = document.querySelector(`.sidebar-btn[data-topic="${topic}"]`);
+                if (activeBtn) activeBtn.classList.add('active');
+            }
+
+            let html = '';
+            switch(topic){
+                case 'home':
+                    document.getElementById('header-title').textContent = 'Welcome to Elimuhub!';
+                    html = `<div class="card p-6 mb-8 bg-primary text-white border-0 animate-fadeIn" style="box-shadow: var(--shadow-vibrant);">
+                        <h3 class="text-3xl font-extrabold mb-3 leading-tight tracking-wide">Gear Up: Learn the World.</h3>
+                        <p class="text-lg opacity-95 mb-6 leading-relaxed">Elimuhub is your gateway to accessible education, providing world-class knowledge in science, history, math, and languages. Education for All! </p>
+                        <button class="bg-secondary text-primary rounded-xl px-8 py-3 font-black text-lg hover:bg-yellow-400 transition-all shadow-xl hover:shadow-2xl tracking-wide" onclick="showTopic('topics')">
+                            Start Learning Now →
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 animate-fadeIn delay-100">
+                         <div class="card p-6 border-t-4 border-secondary">
+                            <h4 class="text-2xl font-bold text-primary mb-2 flex items-center gap-2">
+                                <span class="text-secondary text-3xl">📚</span> Structured Core Studies
+                            </h4>
+                            <p class="text-gray-700 font-medium">Master complex subjects through well-organized Topics, Modules, and Lessons.</p>
+                        </div>
+                        <div class="card p-6 border-t-4 border-secondary">
+                            <h4 class="text-2xl font-bold text-primary mb-2 flex items-center gap-2">
+                                <span class="text-secondary text-3xl">💡</span> The Global Tutor
+                            </h4>
+                            <p class="text-gray-700 font-medium">Our AI assistant uses real-time, up-to-date research to provide accurate answers to any question.</p>
+                        </div>
+                        <div class="card p-6 border-t-4 border-secondary">
+                            <h4 class="text-2xl font-bold text-primary mb-2 flex items-center gap-2">
+                                <span class="text-secondary text-3xl">🎬</span> Media & Language
+                            </h4>
+                            <p class="text-gray-700 font-medium">Boost your understanding with curated videos and dedicated language learning tracks.</p>
+                        </div>
+                    </div>`;
+                    break;
+                case 'topics':
+                    document.getElementById('header-title').textContent = 'Core Studies';
+                    const topicKeys = Object.keys(modulesData);
+                    
+                    const topicButtons = topicKeys.map(topicKey => {
+                        // Calculate total number of lessons
+                        const lessonCount = Object.values(modulesData[topicKey]).reduce((sum, lessons) => sum + lessons.length, 0);
+                        const capitalizedTopic = topicKey.charAt(0).toUpperCase() + topicKey.slice(1);
+                        return `
+                            <div class="card p-8 cursor-pointer hover:bg-green-50 transition-colors border-l-8 border-secondary" onclick="showModules('${topicKey}')">
+                                <h3 class="text-3xl font-black text-primary mb-2">${capitalizedTopic}</h3>
+                                <p class="text-secondary font-bold text-lg">${lessonCount} Lessons Available</p>
+                                <p class="text-gray-600 mt-2 text-base">Explore foundational and advanced concepts in ${capitalizedTopic}.</p>
+                            </div>
+                        `;
+                    }).join('');
+                    
+                    html = `<div class='space-y-8 animate-fadeIn'>
+                        <p class='text-xl text-gray-700 font-medium mb-6'>Select a Topic below to see all available modules and lessons.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                            ${topicButtons || '<p class="text-gray-500 text-lg">Sorry, no Topics are available yet. Data should populate from Firestore soon.</p>'}
+                        </div>
+                    </div>`;
+                    break;
+
+                case 'languages':
+                    document.getElementById('header-title').textContent = 'Language Studies';
+                    const languageCards = INITIAL_LANGUAGES.map(lang => `
+                        <div class="card p-6 flex flex-col justify-between border-t-4 border-primary group hover:shadow-2xl hover:border-l-4 hover:border-secondary transition-all">
+                            <div>
+                                <h4 class="text-3xl font-black text-primary mb-2">${lang.name}</h4>
+                                <p class="text-secondary font-bold italic mb-4">${lang.motto}</p>
+                                <p class="text-gray-700 text-base mb-6">${lang.description}</p>
+                            </div>
+                            <button class="bg-primary text-white rounded-xl px-6 py-3 font-semibold hover:bg-green-700 transition-colors shadow-lg self-start" onclick="alertCustom('Language Track', 'The ${lang.name} language track is ready for enrollment! Click the Global Tutor icon to ask for an introductory lesson.')">
+                                Start Learning ${lang.name}
+                            </button>
+                        </div>
+                    `).join('');
+
+                    html = `<div class='space-y-8 animate-fadeIn'>
+                        <h3 class='text-3xl font-black mb-6 text-primary'>Choose Your Language Track</h3>
+                        <p class='text-xl text-gray-700 font-medium'>Expand your global knowledge by adding a new language to your skillset.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                            ${languageCards}
+                        </div>
+                    </div>`;
+                    break;
+                    
+                case 'videos':
+                    document.getElementById('header-title').textContent = 'Media Center';
+                    const videoCards = videosData.length > 0 ? videosData.map(video => `
+                        <div class="card p-6 flex flex-col items-center text-center animate-fadeIn group border-t-4 border-primary">
+                            <h4 class="text-xl font-bold text-gray-900 mb-3">${video.title}</h4>
+                            <div class="w-full bg-gray-100 rounded-lg overflow-hidden mb-4 aspect-video shadow-2xl border-4 border-secondary/50">
+                                <video controls class="w-full h-full object-cover rounded-md" src="${video.url}" onerror="this.onerror=null;this.poster='https://placehold.co/600x400/cccccc/333333?text=Video+Unavailable';">
+                                    Your browser does not support the video tag.
+                                </video>
+                            </div>
+                            <p class="text-gray-600 text-base mb-4">${video.description}</p>
+                            <a href="${video.url}" target="_blank" class="text-primary hover:text-green-700 font-bold flex items-center gap-1 transition-colors underline">
+                                View Full Source 
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                            </a>
+                        </div>
+                    `).join('') : '<p class="text-gray-500 text-lg">Sorry, no videos are available yet. Data should populate from Firestore soon.</p>';
+
+                    html = `<div class='space-y-8 animate-fadeIn'>
+                        <h3 class='text-3xl font-black mb-6 text-primary'>Curated Educational Media</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                            ${videoCards}
+                        </div>
+                    </div>`;
+                    break;
+                case 'tutor':
+                    // Just redirect to home and open the tutor, as the tutor is a universal modal
+                    openAITutor();
+                    showTopic('home');
+                    return;
+
+                case 'about':
+                    document.getElementById('header-title').textContent = 'About Elimuhub';
+                    html = `<div class='card p-8 animate-fadeIn border-l-8 border-primary'>
+                        <h3 class='text-3xl font-black mb-4 text-primary'>Empowering Scholars with Elimuhub</h3>
+                        <p class="text-gray-700 mb-4 leading-relaxed font-medium">Elimuhub is a dedicated initiative focused on delivering high-quality, structured education to everyone, everywhere. Our mission is to ensure educational access for all, regardless of location. We believe in **Education for All!**</p>
+                        <h4 class='text-xl font-bold mt-6 mb-2 text-primary flex items-center gap-2'>
+                            <span class="text-secondary text-2xl">⚙️</span> Our Technology
+                        </h4>
+                        <p class="text-gray-700 mb-4 leading-relaxed">We utilize Google's Gemini AI and Search grounding tools to power The Global Tutor, ensuring every learning session is supported by accurate, up-to-the-minute global information.</p>
+                        <h4 class='text-xl font-bold mt-6 mb-2 text-primary flex items-center gap-2'>
+                            <span class="text-secondary text-2xl">🤝</span> Contact
+                        </h4>
+                        <p class="text-gray-700">Email: <a href="mailto:info@elimuhub.com" class="text-primary hover:text-green-700 font-bold underline">info@elimuhub.com</a></p>
+                    </div>`;
+                    break;
+                default:
+                    showTopic('home');
+                    return;
+            }
+            content.innerHTML = html;
+        }
+
+        function showModules(topicKey) {
+            const content = document.getElementById('content');
+            const capitalizedTopic = topicKey.charAt(0).toUpperCase() + topicKey.slice(1);
+            document.getElementById('header-title').textContent = `${capitalizedTopic} Learning Modules`;
+
+            // Ensure only the current topic button is active
+            document.querySelectorAll('.sidebar-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`.sidebar-btn[data-topic="topics"]`).classList.add('active');
+
+
+            const modulesInTopic = modulesData[topicKey] || {};
+            const moduleKeys = Object.keys(modulesInTopic).sort();
+
+            const moduleHTML = moduleKeys.map((moduleName) => {
+                const lessons = modulesInTopic[moduleName];
+                const lessonList = lessons.map(lesson => 
+                    `<li class="py-3 px-5 rounded-xl hover:bg-yellow-50 transition-colors cursor-pointer text-gray-800 font-medium flex justify-between items-center group shadow-sm border" onclick="showLessonDetails('${lesson.id}')">
+                        ${lesson.title}
+                        <span class="text-sm text-primary opacity-70 group-hover:opacity-100 transition-opacity font-bold">Start Lesson →</span>
+                    </li>`
+                ).join('');
+
+                return `
+                    <div class="card p-6 animate-fadeIn border-l-8 border-primary">
+                        <h3 class="text-2xl font-black text-primary mb-3">${moduleName}</h3>
+                        <p class="text-gray-600 mb-4">A series of structured lessons for mastering this area of ${capitalizedTopic}.</p>
+                        <ul class="list-none space-y-2 bg-white p-4 rounded-xl border border-gray-200">
+                            ${lessonList}
+                        </ul>
+                    </div>
+                `;
+            }).join('');
+            
+            content.innerHTML = `<div class='space-y-8 animate-fadeIn'>
+                <p class='text-xl text-gray-700 font-medium mb-4'>These are the available learning modules.</p>
+                ${moduleHTML}
+                <button class="bg-gray-800 text-white font-bold py-3 px-6 rounded-xl hover:bg-gray-700 transition-colors flex items-center gap-2 shadow-xl hover:shadow-2xl mt-8" onclick="showTopic('topics')">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z"></path></svg>
+                    Back to All Topics
+                </button>
+            </div>`;
+        }
+
+        function showLessonDetails(lessonId) {
+            let lesson = null;
+            
+            // Search through the complex modulesData structure
+            for (const topicKey in modulesData) {
+                for (const moduleName in modulesData[topicKey]) {
+                    lesson = modulesData[topicKey][moduleName].find(l => l.id === lessonId);
+                    if (lesson) break;
+                }
+                if (lesson) break;
+            }
+
+            if (!lesson) {
+                showTopic('home');
+                return;
+            }
+            
+            currentLesson = lesson; // Set the active lesson
+            document.getElementById('header-title').textContent = lesson.title;
+
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <div class="card p-10 animate-fadeIn">
+                    <p class="text-sm font-black text-secondary mb-3">${lesson.topic.toUpperCase()} / ${lesson.module}</p>
+                    <h3 class="text-4xl font-extrabold text-primary mb-6 leading-tight">${lesson.title}</h3>
+                    
+                    <div class="lesson-content bg-gray-50 p-8 rounded-xl border-l-8 border-secondary shadow-inner mb-8">
+                        <h4 class="text-2xl font-black text-gray-800 mb-4 flex items-center gap-2">
+                             <span class="text-primary text-3xl">📖</span> Core Content
+                        </h4>
+                        <p class="text-lg leading-relaxed text-gray-800 whitespace-pre-wrap">${lesson.story}</p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-4 mt-8">
+                        <button class="btn-primary py-3 px-6 rounded-xl transition-colors flex items-center gap-2 shadow-lg hover:shadow-xl text-white tracking-wide" onclick="openAITutor()">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h4l3 3 3-3h4c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-6 16h-2v-2h2v2zm2-4H9V8h6v6z"></path></svg>
+                            Ask The Global Tutor!
+                        </button>
+                        <button class="bg-gray-200 text-gray-800 font-bold py-3 px-6 rounded-xl hover:bg-gray-300 transition-colors flex items-center gap-2 shadow-md hover:shadow-lg" onclick="showModules('${lesson.topic.toLowerCase()}')">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z"></path></svg>
+                            Back to Modules
+                        </button>
+                    </div>
+                </div>
+            `;
+            // Re-bind modal events for the transform transition
+            setTimeout(() => {
+                document.getElementById('ai-tutor-panel').querySelector('div').classList.remove('scale-95', 'opacity-0');
+            }, 10);
+        }
+
+        function openAITutor() {
+            const tutorPanel = document.getElementById('ai-tutor-panel');
+            tutorPanel.classList.remove('hidden');
+            tutorPanel.classList.add('flex');
+            
+            // Set the scale/opacity for smooth transition in
+            setTimeout(() => {
+                tutorPanel.querySelector('div').classList.remove('scale-95', 'opacity-0');
+            }, 10);
+
+            document.getElementById('ai-input').focus();
+        }
+
+        function closeAITutor(isModalClick = true) {
+            const tutorPanel = document.getElementById('ai-tutor-panel');
+            
+            // Start the transition out
+            tutorPanel.querySelector('div').classList.add('scale-95', 'opacity-0');
+            
+            // Only remove the 'flex' after the transition completes
+            setTimeout(() => {
+                tutorPanel.classList.add('hidden');
+                tutorPanel.classList.remove('flex');
+            }, 300);
+        }
+
+        // --- Custom Alert Implementation (replaces alert() per rules) ---
+        function alertCustom(title, message) {
+            const modalId = 'custom-alert-modal';
+            let modal = document.getElementById(modalId);
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = modalId;
+                modal.className = 'fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-[9999] p-4 hidden animate-fadeIn';
+                modal.innerHTML = `
+                    <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-sm transform scale-95 opacity-0 transition-all duration-300 border-t-8 border-accent">
+                        <h4 class="text-2xl font-black mb-3 text-accent border-b pb-2" id="alert-title"></h4>
+                        <p class="text-gray-700 mb-6 font-medium" id="alert-message"></p>
+                        <button class="w-full bg-accent text-white rounded-xl py-3 font-black hover:bg-red-700 transition-colors shadow-lg" onclick="document.getElementById('${modalId}').querySelector('div').classList.add('scale-95', 'opacity-0'); setTimeout(() => {document.getElementById('${modalId}').classList.add('hidden');}, 300);">OK</button>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+
+            document.getElementById('alert-title').textContent = title;
+            document.getElementById('alert-message').textContent = message;
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.querySelector('div').classList.remove('scale-95', 'opacity-0');
+            }, 10);
+        }
+
+        // --- Initialization ---
+
+        window.onload = async function() {
+            if (!window.firebase) {
+                console.error("Firebase module not loaded.");
+                alertCustom("Error", "Firebase SDK failed to load. Cannot initialize application.");
+                return;
+            }
+
+            try {
+                // 1. Initialize Firebase
+                const app = firebase.initializeApp(firebaseConfig);
+                db = firebase.getFirestore(app);
+                auth = firebase.getAuth(app);
+                
+                // 2. Handle Authentication
+                await new Promise(resolve => {
+                    const unsubscribe = firebase.onAuthStateChanged(auth, async (user) => {
+                        if (user) {
+                            userId = user.uid;
+                        } else {
+                            if (initialAuthToken) {
+                                await firebase.signInWithCustomToken(auth, initialAuthToken).catch(e => {
+                                    console.error("Custom token sign-in failed, falling back to anonymous:", e);
+                                    return firebase.signInAnonymously(auth);
+                                });
+                            } else {
+                                await firebase.signInAnonymously(auth);
+                            }
+                            userId = auth.currentUser?.uid || crypto.randomUUID();
+                        }
+                        document.getElementById('user-id').textContent = userId;
+                        unsubscribe(); 
+                        resolve();
+                    });
+                });
+
+                // 3. Seed Data (if collection is empty)
+                await seedData();
+
+                // 4. Set up Real-time Data Listeners
+                setupModulesListener();
+                setupVideosListener(); 
+
+                // 5. Load initial content
+                showTopic('home');
+
+            } catch (e) {
+                console.error("Initialization failed:", e);
+                alertCustom("Error", "Failed to initialize the application and authenticate the user.");
+            }
+        };
+
+    </script>
+</body>
+</html>
